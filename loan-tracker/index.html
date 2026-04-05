@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loan Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3e;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #6366f1;
+      --accent-hover: #4f52d8;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --orange: #f97316;
+      --radius: 10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    header span { color: var(--muted); font-size: 13px; }
+
+    .main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .stat-card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .stat-card .value { font-size: 24px; font-weight: 700; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .toolbar input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 13px;
+      outline: none;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .toolbar input[type="text"]::placeholder { color: var(--muted); }
+    .toolbar input[type="text"]:focus { border-color: var(--accent); }
+
+    .toolbar select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.danger { background: var(--red); }
+    .btn.danger:hover { background: #cc3333; }
+    .btn.small { padding: 5px 10px; font-size: 12px; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: #13151f;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      padding: 12px 16px;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--text); }
+    th .sort-icon { margin-left: 4px; opacity: 0.5; }
+    th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+
+    td {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .loan-num { font-weight: 700; font-family: monospace; font-size: 13px; }
+    .borrower { font-weight: 500; }
+
+    /* CTC badge */
+    .badge {
+      border-radius: 20px;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 3px 10px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge-pending   { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .badge-submitted { background: rgba(59,130,246,0.15);  color: var(--blue); }
+    .badge-ctc       { background: rgba(34,197,94,0.15);   color: var(--green); }
+    .badge-closed    { background: rgba(99,102,241,0.15);  color: var(--accent); }
+    .badge-hold      { background: rgba(239,68,68,0.15);   color: var(--red); }
+    .badge-denied    { background: rgba(239,68,68,0.2);    color: var(--red); }
+
+    /* ICD days */
+    .icd-days {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .icd-green  { color: var(--green); }
+    .icd-yellow { color: var(--yellow); }
+    .icd-orange { color: var(--orange); }
+    .icd-red    { color: var(--red); }
+    .icd-muted  { color: var(--muted); font-size: 12px; font-weight: 400; }
+
+    .icd-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+
+    /* Actions */
+    .actions { display: flex; gap: 6px; }
+
+    /* Notes */
+    .notes-cell { color: var(--muted); font-size: 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Empty state */
+    .empty {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty p { font-size: 15px; margin-bottom: 16px; }
+
+    /* Modal */
+    .modal-overlay {
+      background: rgba(0,0,0,0.7);
+      display: none;
+      inset: 0;
+      position: fixed;
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      width: 100%;
+      max-width: 520px;
+      margin: 20px;
+    }
+
+    .modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+
+    .form-row { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+    .form-group { display: flex; flex-direction: column; flex: 1; min-width: 140px; }
+    .form-group.full { flex-basis: 100%; }
+
+    .form-group label { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase; }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      padding: 9px 12px;
+      width: 100%;
+    }
+
+    .form-group textarea { resize: vertical; min-height: 70px; }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--accent); }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* Toast */
+    #toast {
+      background: #1e2030;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      bottom: 24px;
+      color: var(--text);
+      font-size: 13px;
+      opacity: 0;
+      padding: 10px 18px;
+      pointer-events: none;
+      position: fixed;
+      right: 24px;
+      transition: opacity 0.25s;
+      z-index: 200;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Loan Tracker</h1>
+  <span id="last-updated"></span>
+</header>
+
+<div class="main">
+  <!-- Stats -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search loans, borrowers..." />
+    <select id="filter-ctc">
+      <option value="">All Statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="Submitted">Submitted</option>
+      <option value="CTC">CTC</option>
+      <option value="Closed">Closed</option>
+      <option value="Hold">Hold</option>
+      <option value="Denied">Denied</option>
+    </select>
+    <select id="sort-by">
+      <option value="icd_asc">ICD: Oldest First</option>
+      <option value="icd_desc">ICD: Newest First</option>
+      <option value="ctc">CTC Status</option>
+      <option value="loan">Loan Number</option>
+      <option value="borrower">Borrower</option>
+    </select>
+    <button class="btn" onclick="openModal()">+ Add Loan</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Loan #</th>
+          <th>Borrower</th>
+          <th>CTC Status</th>
+          <th>ICD Sent</th>
+          <th>Days Since ICD</th>
+          <th>Close Date</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="loan-table"></tbody>
+    </table>
+    <div class="empty" id="empty-state" style="display:none">
+      <div class="icon">📋</div>
+      <p>No loans found. Add your first loan to get started.</p>
+      <button class="btn" onclick="openModal()">+ Add Loan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <h2 id="modal-title">Add Loan</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Loan Number *</label>
+        <input type="text" id="f-loan-num" placeholder="e.g. 2024-00123" />
+      </div>
+      <div class="form-group">
+        <label>Borrower Name *</label>
+        <input type="text" id="f-borrower" placeholder="Last, First" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>CTC Status</label>
+        <select id="f-ctc">
+          <option value="Pending">Pending</option>
+          <option value="Submitted">Submitted</option>
+          <option value="CTC">CTC</option>
+          <option value="Closed">Closed</option>
+          <option value="Hold">Hold</option>
+          <option value="Denied">Denied</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Loan Type</label>
+        <select id="f-type">
+          <option value="">— Select —</option>
+          <option value="Conventional">Conventional</option>
+          <option value="FHA">FHA</option>
+          <option value="VA">VA</option>
+          <option value="USDA">USDA</option>
+          <option value="Jumbo">Jumbo</option>
+          <option value="HELOC">HELOC</option>
+          <option value="Refi">Refi</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>ICD Sent Date</label>
+        <input type="date" id="f-icd" />
+      </div>
+      <div class="form-group">
+        <label>Target Close Date</label>
+        <input type="date" id="f-close" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group full">
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="Add any relevant notes..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveLoan()">Save Loan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'loan_tracker_v1';
+  let loans = [];
+  let editingId = null;
+
+  // Load from localStorage
+  function load() {
+    try {
+      loans = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch { loans = []; }
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+    updateLastSaved();
+  }
+
+  function updateLastSaved() {
+    document.getElementById('last-updated').textContent =
+      'Last saved: ' + new Date().toLocaleTimeString();
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // Days since a date string
+  function daysSince(dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    now.setHours(0,0,0,0);
+    return Math.floor((now - d) / 86400000);
+  }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    now.setHours(0,0,0,0);
+    return Math.floor((d - now) / 86400000);
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    const [y, m, d] = dateStr.split('-');
+    return `${m}/${d}/${y}`;
+  }
+
+  // ICD day coloring: green <7, yellow 7-13, orange 14-20, red 21+
+  function icdClass(days) {
+    if (days === null) return 'icd-muted';
+    if (days < 7) return 'icd-green';
+    if (days < 14) return 'icd-yellow';
+    if (days < 21) return 'icd-orange';
+    return 'icd-red';
+  }
+
+  function ctcBadge(status) {
+    const map = {
+      Pending: 'badge-pending',
+      Submitted: 'badge-submitted',
+      CTC: 'badge-ctc',
+      Closed: 'badge-closed',
+      Hold: 'badge-hold',
+      Denied: 'badge-denied',
+    };
+    return `<span class="badge ${map[status] || 'badge-pending'}">${status}</span>`;
+  }
+
+  function closeDaysBadge(dateStr) {
+    const days = daysUntil(dateStr);
+    if (days === null) return '—';
+    if (days < 0) return `<span style="color:var(--red);font-weight:600;">${formatDate(dateStr)}<br><small>Past due</small></span>`;
+    if (days === 0) return `<span style="color:var(--orange);font-weight:700;">${formatDate(dateStr)}<br><small>Today!</small></span>`;
+    if (days <= 3) return `<span style="color:var(--yellow);font-weight:700;">${formatDate(dateStr)}<br><small>${days}d left</small></span>`;
+    return `<span>${formatDate(dateStr)}<br><small style="color:var(--muted)">${days}d left</small></span>`;
+  }
+
+  // Render stats
+  function renderStats() {
+    const total = loans.length;
+    const ctcCount = loans.filter(l => l.ctc === 'CTC').length;
+    const closingToday = loans.filter(l => daysUntil(l.close) === 0).length;
+    const overdue = loans.filter(l => { const d = daysSince(l.icd); return d !== null && d >= 21 && l.ctc !== 'Closed'; }).length;
+    const closedCount = loans.filter(l => l.ctc === 'Closed').length;
+
+    document.getElementById('stats').innerHTML = `
+      <div class="stat-card"><div class="label">Total Loans</div><div class="value">${total}</div></div>
+      <div class="stat-card"><div class="label">CTC</div><div class="value" style="color:var(--green)">${ctcCount}</div></div>
+      <div class="stat-card"><div class="label">Closed</div><div class="value" style="color:var(--accent)">${closedCount}</div></div>
+      <div class="stat-card"><div class="label">Closing Today</div><div class="value" style="color:var(--yellow)">${closingToday}</div></div>
+      <div class="stat-card"><div class="label">ICD 21+ Days</div><div class="value" style="color:var(--red)">${overdue}</div></div>
+    `;
+  }
+
+  // Get filtered + sorted loans
+  function getFiltered() {
+    const search = document.getElementById('search').value.toLowerCase();
+    const filterCtc = document.getElementById('filter-ctc').value;
+    const sortBy = document.getElementById('sort-by').value;
+
+    let list = loans.filter(l => {
+      const matchSearch = !search ||
+        l.loanNum.toLowerCase().includes(search) ||
+        l.borrower.toLowerCase().includes(search) ||
+        (l.notes || '').toLowerCase().includes(search);
+      const matchCtc = !filterCtc || l.ctc === filterCtc;
+      return matchSearch && matchCtc;
+    });
+
+    list = list.sort((a, b) => {
+      if (sortBy === 'icd_asc') return (a.icd || '9') < (b.icd || '9') ? -1 : 1;
+      if (sortBy === 'icd_desc') return (a.icd || '') > (b.icd || '') ? -1 : 1;
+      if (sortBy === 'ctc') {
+        const order = { Hold: 0, Pending: 1, Submitted: 2, CTC: 3, Closed: 4, Denied: 5 };
+        return (order[a.ctc] ?? 9) - (order[b.ctc] ?? 9);
+      }
+      if (sortBy === 'loan') return a.loanNum.localeCompare(b.loanNum);
+      if (sortBy === 'borrower') return a.borrower.localeCompare(b.borrower);
+      return 0;
+    });
+
+    return list;
+  }
+
+  function renderTable() {
+    const list = getFiltered();
+    const tbody = document.getElementById('loan-table');
+    const empty = document.getElementById('empty-state');
+
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+
+    empty.style.display = 'none';
+    tbody.innerHTML = list.map(loan => {
+      const days = daysSince(loan.icd);
+      const daysDisplay = days === null
+        ? '<span class="icd-muted">No ICD date</span>'
+        : `<span class="icd-days ${icdClass(days)}">${days}d</span>`;
+
+      return `<tr>
+        <td><span class="loan-num">${escHtml(loan.loanNum)}</span>${loan.type ? `<br><small style="color:var(--muted)">${escHtml(loan.type)}</small>` : ''}</td>
+        <td class="borrower">${escHtml(loan.borrower)}</td>
+        <td>${ctcBadge(loan.ctc)}</td>
+        <td>${loan.icd ? formatDate(loan.icd) : '<span style="color:var(--muted)">—</span>'}</td>
+        <td>${daysDisplay}${days !== null ? `<div class="icd-sub">${loan.icd ? 'sent ' + formatDate(loan.icd) : ''}</div>` : ''}</td>
+        <td>${closeDaysBadge(loan.close)}</td>
+        <td class="notes-cell" title="${escHtml(loan.notes || '')}">${escHtml(loan.notes || '') || '<span style="color:var(--border)">—</span>'}</td>
+        <td>
+          <div class="actions">
+            <button class="btn secondary small" onclick="openModal('${loan.id}')">Edit</button>
+            <button class="btn danger small" onclick="deleteLoan('${loan.id}')">Del</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function render() {
+    renderStats();
+    renderTable();
+  }
+
+  // Modal
+  function openModal(id = null) {
+    editingId = id;
+    document.getElementById('modal-title').textContent = id ? 'Edit Loan' : 'Add Loan';
+
+    if (id) {
+      const l = loans.find(x => x.id === id);
+      document.getElementById('f-loan-num').value = l.loanNum;
+      document.getElementById('f-borrower').value = l.borrower;
+      document.getElementById('f-ctc').value = l.ctc;
+      document.getElementById('f-type').value = l.type || '';
+      document.getElementById('f-icd').value = l.icd || '';
+      document.getElementById('f-close').value = l.close || '';
+      document.getElementById('f-notes').value = l.notes || '';
+    } else {
+      document.getElementById('f-loan-num').value = '';
+      document.getElementById('f-borrower').value = '';
+      document.getElementById('f-ctc').value = 'Pending';
+      document.getElementById('f-type').value = '';
+      document.getElementById('f-icd').value = '';
+      document.getElementById('f-close').value = '';
+      document.getElementById('f-notes').value = '';
+    }
+
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(() => document.getElementById('f-loan-num').focus(), 50);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    editingId = null;
+  }
+
+  function closeModalOnOverlay(e) {
+    if (e.target === document.getElementById('modal-overlay')) closeModal();
+  }
+
+  function saveLoan() {
+    const loanNum = document.getElementById('f-loan-num').value.trim();
+    const borrower = document.getElementById('f-borrower').value.trim();
+
+    if (!loanNum || !borrower) {
+      toast('Loan number and borrower name are required.');
+      return;
+    }
+
+    const data = {
+      loanNum,
+      borrower,
+      ctc: document.getElementById('f-ctc').value,
+      type: document.getElementById('f-type').value,
+      icd: document.getElementById('f-icd').value,
+      close: document.getElementById('f-close').value,
+      notes: document.getElementById('f-notes').value.trim(),
+    };
+
+    if (editingId) {
+      const idx = loans.findIndex(l => l.id === editingId);
+      loans[idx] = { ...loans[idx], ...data };
+      toast('Loan updated.');
+    } else {
+      loans.unshift({ id: uid(), createdAt: new Date().toISOString(), ...data });
+      toast('Loan added.');
+    }
+
+    save();
+    render();
+    closeModal();
+  }
+
+  function deleteLoan(id) {
+    if (!confirm('Delete this loan?')) return;
+    loans = loans.filter(l => l.id !== id);
+    save();
+    render();
+    toast('Loan deleted.');
+  }
+
+  // Toast
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  // Keyboard: Esc closes modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && document.getElementById('modal-overlay').classList.contains('open')) {
+      if (document.activeElement.tagName !== 'TEXTAREA') saveLoan();
+    }
+  });
+
+  // Wire up search/filter/sort
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('filter-ctc').addEventListener('change', render);
+  document.getElementById('sort-by').addEventListener('change', render);
+
+  // Init
+  load();
+  render();
+  if (loans.length > 0) updateLastSaved();
+</script>
+</body>
+</html>
